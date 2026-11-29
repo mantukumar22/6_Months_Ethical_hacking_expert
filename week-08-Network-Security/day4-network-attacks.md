@@ -124,6 +124,31 @@ ss -s
 ss -tan state syn-recv
 ```
 What would a SYN flood look like here?
+## Short answer
+
+A SYN flood shows up as a **large, persistent number of connections in `SYN-RECV`** (half-open connections), usually all aimed at **one listening port**, often from **many different source IPs**, while the number of **established** connections stays flat or drops.
+
+## Normal vs. SYN flood
+
+| | Normal | SYN flood |
+|---|---|---|
+| `ss -tan state syn-recv` | Empty, or a few lines that vanish within milliseconds | **Hundreds or thousands** of lines that keep refilling |
+| Source IPs | A few known clients | **Many different (often spoofed) IPs**, or one IP sending in bulk |
+| Destination port | Varies | Usually **one port** (80, 443 or 22) |
+| `ss -s` | `estab` is much larger than the half-open count | Half-open count **grows** while `estab` stays flat or **drops** |
+| Legitimate users | Connect fine | Slow, time out or get refused |
+
+## Example output during a flood
+
+```
+$ ss -tan state syn-recv | head
+Recv-Q Send-Q   Local Address:Port    Peer Address:Port
+0      0        10.0.1.10:443         185.23.77.14:51022
+0      0        10.0.1.10:443         91.204.5.201:34881
+0      0        10.0.1.10:443         203.0.113.77:60190
+0      0        10.0.1.10:443         45.9.120.3:12345
+...    (hundreds more, all to port 443, all from different sources)
+```
 
 ### 5. Write defenses
 | Attack | Two preventive controls | One way to detect |

@@ -153,22 +153,62 @@ Recv-Q Send-Q   Local Address:Port    Peer Address:Port
 ### 5. Write defenses
 | Attack | Two preventive controls | One way to detect |
 |---|---|---|
-| ARP spoofing | | |
-| DNS spoofing | | |
-| MitM | | |
-| DDoS | | |
+| ARP spoofing | Encryption everywhere & Port security | Run arp -a / ip neigh |
+| DNS spoofing | HTTPS with certificate validation & Secure router admin access  | Certificate warnings |
+| MitM | TLS/HTTPS with proper certificate validation & Secure Wi-Fi  |  certificate warnings, unexpected certificate issuers |
+| DDoS | sudden traffic spikes & many half-open connections (ss -s, netstat) | Rate limiting and connection limits, SYN cookies |
+
+# Network Attacks Notes
 
 ## Notes (10 min)
-- ARP spoofing in my own words:
-- Why HTTPS limits the damage of MitM:
-- DoS vs DDoS:
+
+- **ARP spoofing in my own words:** ARP has no authentication, so any device on the LAN can claim "the gateway's IP is at *my* MAC address," and other devices will believe it and update their ARP cache. The attacker's machine then receives traffic meant for the gateway, and can read it, change it, or forward it so the victim doesn't notice. This makes the attacker a man in the middle (MitM). Example: Sonu's laptop starts sending its traffic to Monu's machine, thinking Monu is the router.
+
+- **Why HTTPS limits the damage of MitM:** With HTTPS the attacker can still intercept the packets, but they only see **encrypted data** (TLS), so passwords and page content stay confidential. Any change to the data is detected (integrity), and the attacker can't pretend to be the real site because they can't present a valid certificate for it signed by a trusted CA. The browser shows a warning instead. The attacker may still learn which server you contacted and how much data was sent, and HTTPS doesn't help if the user clicks through the certificate warning or the attacker strips HTTP down (HSTS helps prevent that).
+
+- **DoS vs DDoS:**
+
+  | | DoS | DDoS |
+  |---|---|---|
+  | Meaning | Denial of Service | **Distributed** Denial of Service |
+  | Attack source | **One** machine | **Many** machines (a botnet) |
+  | Blocking it | Easy: block one IP | Hard: traffic comes from thousands of IPs |
+  | Power | Limited by one connection | Can reach hundreds of Gbps |
+
+  Both aim to make a service unavailable by overwhelming it.
 
 ## Self-check
-1. Why does ARP spoofing only work on the same local network?
-2. What does DNSSEC protect, and what doesn't it protect? (Hint: authenticity, not privacy)
-3. Name two ways an attacker can become a man in the middle.
-4. Which CIA principle does DDoS attack?
-5. Why should you never click through a certificate warning?
+
+### 1. Why does ARP spoofing only work on the same local network?
+
+ARP works only **within one broadcast domain** (the same LAN or VLAN). The broadcast request ("Who has...?") is not forwarded by routers, and ARP replies are only used for devices directly connected on that segment. So the attacker must be on the **same subnet** as the victim, for example the same Wi-Fi or switch. A remote attacker on the internet cannot send ARP packets to your LAN (they would need to compromise a device on it first). Defenses include Dynamic ARP Inspection (DAI), static ARP entries, port security and network segmentation.
+
+### 2. What does DNSSEC protect, and what doesn't it protect?
+
+DNSSEC adds **digital signatures** to DNS records.
+
+| | |
+|---|---|
+| **Protects** | **Authenticity and integrity:** the answer really came from the domain's owner and wasn't changed, which prevents DNS spoofing and cache poisoning. |
+| **Does NOT protect** | **Privacy/confidentiality:** queries and answers are still plain text, so anyone on the path can see which domains you look up. |
+| **Also doesn't protect** | Against DDoS, or against a malicious website itself. It only proves the IP answer is genuine. |
+
+For privacy use **DNS over HTTPS (DoH)** or **DNS over TLS (DoT)**. Remember: DNSSEC = *signed*, not *encrypted*.
+
+### 3. Name two ways an attacker can become a man in the middle.
+
+1. **ARP spoofing/poisoning** on a LAN, redirecting traffic through the attacker's machine.
+2. **Rogue (evil twin) Wi-Fi access point**, where the victim connects to a fake hotspot with a familiar name.
+
+Other ways: **DNS spoofing** (sending victims to a fake IP), a malicious **DHCP server** (hands out a fake gateway/DNS), **rogue proxy or compromised router**, and **BGP hijacking** at internet scale.
+
+### 4. Which CIA principle does DDoS attack?
+
+**Availability.** DDoS doesn't steal or change data. It makes the service slow or unreachable for legitimate users. (By contrast, eavesdropping attacks confidentiality, and tampering attacks integrity.)
+
+### 5. Why should you never click through a certificate warning?
+
+A certificate warning means the browser **could not verify** the site's identity (expired, wrong domain, untrusted CA, or self-signed). One possible cause is that a **man in the middle is presenting a fake certificate**. If you click "proceed", the TLS protection you rely on is gone: the attacker can decrypt and read your passwords and data, while the page looks normal. Even if the cause turns out to be harmless (an expired certificate), you can't tell the difference from the warning alone. The safe response is to **stop, leave the site**, and report it if it's your organization's site. Never enter credentials on a page with a certificate warning.
 
 ## Mistake I fixed / still confusing
 -

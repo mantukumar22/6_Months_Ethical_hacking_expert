@@ -1,5 +1,5 @@
 # Day 4: Network Attacks and Defenses
-**Date:** ____ · **Time:** 60 min
+**Date:** 29 · **Time:** 60 min
 **Video:** Common network attacks: <paste title/URL>
 
 > **Scope:** this day is **conceptual**. Learn how the attacks work, what they harm, and how to **detect and prevent** them. Don't run spoofing, MitM or DoS tools against any network except an isolated lab you fully own. Doing so on real networks is illegal.

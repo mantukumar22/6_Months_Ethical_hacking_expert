@@ -116,7 +116,7 @@ nslookup example.com
 nslookup example.com 1.1.1.1
 nslookup example.com 8.8.8.8
 ```
-Do they agree? (Large sites can legitimately return different IPs, so differences alone don't prove spoofing.)
+Do they agree? (Large sites can legitimately return different IPs, so differences alone don't prove spoofing.) IPs differ but look related (same range, or a few IPs from one provider) Partly. Large sites use CDNs and load balancing, so the answer depends on who asks and where from:
 
 ### 4. Check SYN-state connections (defender view)
 ```

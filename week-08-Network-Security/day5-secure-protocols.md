@@ -109,23 +109,100 @@ Does anything listen on 21, 23, 69, 80, 110, 143 or 161?
 ### 5. Table to complete
 | Protocol | Secure or insecure? | Why | Replacement |
 |---|---|---|---|
-| FTP | | | |
-| Telnet | | | |
-| HTTP | | | |
-| SSH | | | |
-| DNS | | | |
+| FTP | insecure | Credentials & files in clear text | SFTP |
+| Telnet | insecure | clear text Login | SSH |
+| HTTP | insecure | Clear text traffic | HTTPS |
+| SSH | secure | Encrypted remote login and file transfer | No |
+| DNS | insecure | Classic DNS is unencrypted and unauthenticated | DNSSEC & DOT/DOH |
 
 ## Notes (10 min)
-- What TLS protects and what it doesn't hide:
-- Why SSH keys beat passwords:
-- What a VPN does and doesn't do:
+
+- **What TLS protects and what it doesn't hide:**
+  - **Protects:** the *content* of the traffic. It gives confidentiality (encrypted), integrity (tampering is detected) and server authentication (the certificate proves who the site is). The URL path, headers, cookies, form data and page content are all hidden inside the tunnel.
+  - **Doesn't hide:** the **destination IP address and port**, the **server name (SNI)** in the handshake (unless Encrypted Client Hello is used), the **DNS query** (unless DoH/DoT), and **metadata** such as packet sizes, timing and how much data was sent.
+  - **Doesn't protect against:** a malicious or hacked website, phishing, malware, or a compromised endpoint. TLS secures the pipe, not what is at either end.
+
+- **Why SSH keys beat passwords:**
+  - A key pair can't be **guessed or brute-forced** the way a weak or reused password can (an Ed25519 key is effectively impossible to guess).
+  - The private key **never crosses the network**. The server only sees a signature that proves you hold it, so a stolen server or a sniffed session reveals nothing reusable.
+  - Keys are **not phishable** the way typed passwords are, and can be protected with a passphrase.
+  - Servers can **disable password login** entirely, which removes brute-force attacks (Hydra) as an option.
+  - Keys are easy to **manage and revoke** per user or device (remove one line from `authorized_keys`), and they enable automation without storing passwords.
+  - Caveat: the private key file must be protected (`chmod 600`, passphrase), because whoever holds it can log in.
+
+- **What a VPN does and doesn't do:**
+  - **Does:** creates an **encrypted tunnel** between your device and the VPN server, so people on the local network (public Wi-Fi) can't read your traffic. It hides your traffic from the local network and your ISP, makes websites see the VPN's IP instead of yours, and lets you reach a private network remotely (corporate VPN).
+  - **Doesn't:** make you anonymous (the VPN provider can see your traffic), protect you from malware or phishing, or secure data once it leaves the VPN server unless the site also uses HTTPS. It doesn't fix weak passwords or a compromised device, and a poor VPN can slow your connection or leak DNS.
 
 ## Self-check
-1. Name three services that send credentials in clear text.
-2. What does DNSSEC protect, and what does DoH protect?
-3. Why is changing the SSH port not real security?
-4. What's the difference between a full tunnel and a split tunnel?
-5. What does a "host key changed" SSH warning mean?
 
+### 1. Name three services that send credentials in clear text.
+
+| Service | Port | Secure replacement |
+|---|---|---|
+| **Telnet** | 23 | SSH |
+| **FTP** | 21 | SFTP or FTPS |
+| **HTTP** (login forms, Basic auth) | 80 | HTTPS |
+
+Others: **POP3** (110), **IMAP** (143), **SMTP** without TLS (25), **SNMP v1/v2c** (community strings), **LDAP** (389) simple bind, and **rlogin/rsh**. Their secure versions use TLS or SSH (POP3S, IMAPS, LDAPS, SNMPv3).
+
+### 2. What does DNSSEC protect, and what does DoH protect?
+
+| | Protects | Doesn't protect |
+|---|---|---|
+| **DNSSEC** | **Authenticity and integrity**: the DNS answer is genuine and not changed (stops spoofing and cache poisoning) | **Privacy**: queries are still readable |
+| **DoH** (DNS over HTTPS) | **Privacy and tampering on the path**: the query and answer are encrypted between you and the resolver | It doesn't prove the answer is correct (the resolver could still lie), and the resolver sees your queries |
+
+Short version: **DNSSEC = signed (is it real?). DoH = encrypted (who can see it?).** They solve different problems and work well together.
+
+### 3. Why is changing the SSH port not real security?
+
+Moving SSH from 22 to something like 2222 is **security through obscurity**. A port scan (`nmap -p-`) finds the new port in minutes, and banner grabbing identifies SSH on any port. It stops only the laziest bots, and it reduces log noise a little. It does nothing against a targeted attacker or weak credentials.
+
+Real protection comes from:
+- **Key-based authentication** with password login disabled
+- **Firewall rules** limiting SSH to known IPs (or a VPN)
+- `PermitRootLogin no`, **fail2ban** or rate limiting, and keeping OpenSSH updated
+- **MFA** where possible
+
+(A custom port is fine as a *minor extra*, never as the main defense. Also, ports above 1024 can be opened by non-root users on the server, a small downside.)
+
+### 4. What's the difference between a full tunnel and a split tunnel?
+
+| | Full tunnel | Split tunnel |
+|---|---|---|
+| Traffic through the VPN | **All** traffic | **Only** traffic for specific networks (e.g. company resources) |
+| Other traffic (YouTube, general internet) | Also goes through the VPN | Goes **directly** to the internet |
+| Security | Stronger: everything is inspected and protected, good on public Wi-Fi | Weaker: the unprotected path is exposed, and a compromised device can bridge the two |
+| Performance | Slower and uses more VPN bandwidth | Faster and lighter |
+| Typical use | High-security organizations, privacy VPNs | Remote work where performance matters |
+
+### 5. What does a "host key changed" SSH warning mean?
+
+The warning looks like this:
+
+```
+@@@ WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED! @@@
+IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!
+```
+
+The first time you connect, SSH stores the server's **host key fingerprint** in `~/.ssh/known_hosts`. This warning means the server is now presenting a **different key** than the one saved.
+
+**Possible causes:**
+
+- **Harmless:** the server was reinstalled or rebuilt, its keys were regenerated, the IP now belongs to a different machine (common in cloud and labs), or you connected to a different server on the same IP/name.
+- **Dangerous:** a **man-in-the-middle** attack is impersonating the server.
+
+**What to do:**
+
+1. **Don't ignore it or type your password.**
+2. Verify the new fingerprint with the server owner or through a trusted channel (console access, a known-good record).
+3. Only if the change is confirmed legitimate, remove the old entry and reconnect:
+   ```bash
+   ssh-keygen -R <hostname-or-ip>
+   ```
+4. Never "fix" it by turning off host key checking (`StrictHostKeyChecking no`), since that removes the very protection this warning gives.
+
+This is the SSH equivalent of a browser **certificate warning**. In both cases, a changed or unverified identity means stop and verify.
 ## Mistake I fixed / still confusing
 -

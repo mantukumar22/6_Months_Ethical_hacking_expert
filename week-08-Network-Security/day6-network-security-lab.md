@@ -175,5 +175,27 @@ Run `scripts/failed_logins.py` on the sample log and on your own `/var/log/auth.
 - [ ] Screenshots redacted
 
 ## Reflection
-- Which lab showed me the most about my machine's exposure?
-- How does this prepare me for interview question 15 (securing a network)?
+## 1. Which lab showed me the most about my machine's exposure?
+
+**The listening-ports audit (`sudo ss -tulpn`)** told me the most, with the firewall checks (`ufw status verbose` and `iptables -L -n`) as a close second.
+
+**Why `ss -tulpn` stands out:**
+- It lists **every service actually listening**, which is the machine's real attack surface. Everything else only describes rules *around* it.
+- It shows **which process** owns each port, so I can tell a normal service (containerd) from something unexpected.
+- The **local address** shows who can reach it: `0.0.0.0` or `[::]` means every network (exposed), while `127.0.0.1` means local only. For example, `containerd` on `127.0.0.1:38551` is not exposed, but `sshd` on `0.0.0.0:22` is.
+
+## 2. How does this prepare me for interview question 15 (securing a network)?
+
+I don't have the exact wording of question 15, so I'm assuming it is something like *"How would you secure a network?"* If it is different, send me the text and I'll adjust.
+
+The labs map onto a layered ("defense in depth") answer:
+
+| Step | Interview point | Lab that backs it up |
+|---|---|---|
+| 1. **Know what you have** | Inventory devices and listening services, and reduce the attack surface | `ss -tulpn` audit: stop or disable unneeded services, bind internal ones to localhost |
+| 2. **Control traffic** | Firewall with **default deny**, allow only what is needed, restrict SSH to known IPs | `ufw` / `iptables` review, plus the paper ruleset for the web server and database (5432 only from the web server) |
+| 3. **Segment** | Separate zones (DMZ, servers, guests, IoT) to limit lateral movement | Web/DB design, plus Security Groups vs NACLs |
+| 4. **Encrypt** | HTTPS/TLS, SSH keys, VPN, DNSSEC/DoH, and never click through certificate warnings | Wireshark clear text vs TLS lab, SSH and TLS notes |
+| 5. **Control access** | Strong authentication (keys, MFA), least privilege, patching | SSH keys vs passwords, IAM and least-privilege notes |
+| 6. **Detect and respond** | IDS/IPS, logging and monitoring (failed logons 4625, SYN-RECV spikes, ARP changes) | Snort rules, `ss -tan state syn-recv`, ARP baseline in Wireshark |
+| 7. **Test and improve** | Regular audits, vulnerability scans, review rules, incident plan | The audit labs themselves (`ss`, `nmap`, comparing DNS answers) |

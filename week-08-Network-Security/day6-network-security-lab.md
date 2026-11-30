@@ -98,11 +98,12 @@ Useful actions: **Statistics → Protocol Hierarchy**, **Statistics → Conversa
 **Results**
 | Observation | Packet / filter used | Notes |
 |---|---|---|
-| DNS query and response found | `dns` | |
-| TCP handshake found | `tcp` | |
-| UDP traffic seen (what protocol?) | `udp` | |
-| TLS ClientHello and SNI | `tls` | |
-| ICMP echo pair | `icmp` | |
+| DNS query and response found | `dns` | Query: `Standard query A example.com` from my IP to my DNS server (port 53). Response: `Standard query response ... A 93.184.215.14`. Both have the same Transaction ID. It is plain text, so anyone on the path could read it. |
+| TCP handshake found | `tcp` (better: `tcp.flags.syn==1`) | Three packets to port 443: `[SYN]` from me, `[SYN, ACK]` from the server, `[ACK]` from me. Then TLS starts. A `[FIN, ACK]` exchange closes it at the end. |
+| UDP traffic seen (what protocol?) | `udp` | **DNS**: the query and response use UDP port 53. Other UDP you may see: mDNS (5353), DHCP (67/68), NTP (123), QUIC (443) if a browser was open. |
+| TLS ClientHello and SNI | `tls` (or `tls.handshake.type==1`) | `Client Hello` from me to the server. Expand **Transport Layer Security > Handshake > Extension: server_name** and it shows `example.com` in clear text (SNI). The rest of the traffic is encrypted `Application Data`. |
+| ICMP echo pair | `icmp` | Four pairs: `Echo (ping) request` (type 8) from me to `1.1.1.1`, and `Echo (ping) reply` (type 0) back. Same ID, sequence numbers 1 to 4, round-trip time about 10 to 20 ms. |
+
 
 **Inspect TLS:** open a ClientHello and expand it: TLS version, cipher suites offered, **server_name (SNI)**. Open a ServerHello: chosen version and cipher. In **TLS 1.2** you can see the server certificate in the capture. In **TLS 1.3** the certificate is encrypted, so you won't see it.
 

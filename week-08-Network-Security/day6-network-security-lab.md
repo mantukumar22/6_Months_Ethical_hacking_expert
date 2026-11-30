@@ -186,8 +186,6 @@ Run `scripts/failed_logins.py` on the sample log and on your own `/var/log/auth.
 
 ## 2. How does this prepare me for interview question 15 (securing a network)?
 
-I don't have the exact wording of question 15, so I'm assuming it is something like *"How would you secure a network?"* If it is different, send me the text and I'll adjust.
-
 The labs map onto a layered ("defense in depth") answer:
 
 | Step | Interview point | Lab that backs it up |

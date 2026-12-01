@@ -111,10 +111,12 @@ OWASP has published a newer edition (the Top 10 2025). Numbering and names chang
 Open any site you use, press F12 → **Network**. Click one request and record:
 | Item | Observation |
 |---|---|
-| Method and status | |
-| Request headers (Host, Cookie, User-Agent) | |
-| Response headers (Content-Type, Set-Cookie, security headers) | |
-| Cookies in Application → Cookies: name and flags | |
+| Method and status | GET 200 OK |
+| Request headers (Host, Cookie, User-Agent) | 
+https://www.youtube.com/, 
+Mozilla|
+| Response headers (Content-Type, Set-Cookie, security headers) | Done |
+| Cookies in Application → Cookies: name and flags | Done |
 
 ### 2. Local lab walkthrough
 ```

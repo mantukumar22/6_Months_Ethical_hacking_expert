@@ -112,9 +112,7 @@ Open any site you use, press F12 → **Network**. Click one request and record:
 | Item | Observation |
 |---|---|
 | Method and status | GET 200 OK |
-| Request headers (Host, Cookie, User-Agent) | 
-https://www.youtube.com/, 
-Mozilla|
+| Request headers (Host, Cookie, User-Agent) | https://www.youtube.com/,Mozilla|
 | Response headers (Content-Type, Set-Cookie, security headers) | Done |
 | Cookies in Application → Cookies: name and flags | Done |
 

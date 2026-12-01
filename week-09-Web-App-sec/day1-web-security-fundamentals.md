@@ -1,5 +1,5 @@
 # Day 1: Web Security Fundamentals
-**Date:** ____ · **Time:** 60 min
+**Date:** 1 Dec 2026 · **Time:** 60 min
 **Video:** HTTP and web security basics: <paste title/URL>
 
 **Plan:** HTTP and web architecture (20 min) · requests, responses, cookies and headers (15 min) · DevTools practice (15 min) · notes and questions (10 min)

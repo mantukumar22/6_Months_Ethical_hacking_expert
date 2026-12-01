@@ -124,9 +124,9 @@ python3 vuln-lab/app.py --mode secure --port 8082
 Log in as `alice / alice123` on **both** and compare in DevTools:
 | Item | Vulnerable (8081) | Secure (8082) |
 |---|---|---|
-| Set-Cookie flags | | |
-| Response headers | | |
-| Session id format | | |
+| Set-Cookie flags | No | yes  |
+| Response headers | Less info |More Info |
+| Session id format | Plain text | encoded |
 
 Then run the header checker and compare:
 ```

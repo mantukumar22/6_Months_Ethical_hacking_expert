@@ -1,4 +1,4 @@
-# Day 1: Web Security Fundamentals
+# Day 01: Web Security Fundamentals
 **Date:** 1 Dec 2026 · **Time:** 60 min
 **Video:** HTTP and web security basics: <paste title/URL>
 
